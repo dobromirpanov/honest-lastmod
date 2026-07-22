@@ -153,7 +153,7 @@ final class Honest_Lastmod {
 		 * @param int   $id      Post ID.
 		 * @param array $data    Post data.
 		 */
-		if ( ! apply_filters( 'hlm_should_process', true, $id, $data ) ) {
+		if ( ! apply_filters( 'honest_lastmod_should_process', true, $id, $data ) ) {
 			return $data;
 		}
 
@@ -316,6 +316,7 @@ final class Honest_Lastmod {
 		$now = current_time( 'mysql' );
 		$gmt = current_time( 'mysql', true );
 		// Direct write so our own filter does not "hold" it.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Required to set post_modified without triggering this plugin's own save filter; core has no API for that.
 		$wpdb->update(
 			$wpdb->posts,
 			array(
@@ -360,6 +361,7 @@ final class Honest_Lastmod {
 	}
 
 	public function admin_notice() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag from our own nonce-verified redirect.
 		if ( empty( $_GET['hlm_msg'] ) ) {
 			return;
 		}
@@ -368,6 +370,7 @@ final class Honest_Lastmod {
 			'frozen'   => __( 'Date frozen - it will no longer change on save.', 'honest-lastmod' ),
 			'unfrozen' => __( 'Date unfrozen.', 'honest-lastmod' ),
 		);
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag; sanitized on this line.
 		$key = sanitize_key( wp_unslash( $_GET['hlm_msg'] ) );
 		if ( isset( $map[ $key ] ) ) {
 			printf(

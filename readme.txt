@@ -2,7 +2,7 @@
 Contributors: dpanov
 Tags: sitemap, lastmod, seo, crawl, freshness
 Requires at least: 6.4
-Tested up to: 6.8
+Tested up to: 7.0
 Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -30,6 +30,12 @@ Features:
 1. Upload the plugin ZIP under Plugins > Add New > Upload Plugin.
 2. Activate it.
 3. Go to Honest Lastmod > Settings to choose post types.
+
+== Screenshots ==
+
+1. The posts list column showing Held, Bumped and Frozen states.
+2. The Activity page with recent decisions.
+3. The Settings page.
 
 == Frequently Asked Questions ==
 
