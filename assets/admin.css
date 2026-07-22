@@ -1,0 +1,11 @@
+.hlm-badge{
+	display:inline-block;
+	padding:1px 8px;
+	border-radius:10px;
+	font-size:11px;
+	line-height:18px;
+	font-weight:600;
+}
+.hlm-held{ background:#e6e6e6; color:#3c434a; }
+.hlm-bumped{ background:#d5f5e0; color:#0a6b2e; }
+.hlm-frozen{ background:#fff3cd; color:#7a5b00; }
