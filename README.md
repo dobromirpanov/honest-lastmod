@@ -39,15 +39,15 @@ Recommended: PNG, about 1200 px wide.
 
 Posts list column with Held / Bumped / Frozen badges:
 
-<!-- drag screenshot 1 here -->
+<img width="1225" height="492" alt="tags-honest-lastmod" src="https://github.com/user-attachments/assets/c57632ba-6ae1-4fa5-bf87-9f491d8a59c7" />
 
 Activity page:
 
-<!-- drag screenshot 2 here -->
+<img width="1607" height="365" alt="logs-honest-lastmod" src="https://github.com/user-attachments/assets/481de9e1-3c8f-4a41-971e-b596caeaf84b" />
 
 Settings page:
 
-<!-- drag screenshot 3 here -->
+<img width="1242" height="430" alt="settings-homest-lastmod" src="https://github.com/user-attachments/assets/d0704ca3-7c22-4d60-a5e1-01b19fff03ab" />
 
 ## Installation
 
