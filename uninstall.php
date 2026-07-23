@@ -10,9 +10,9 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-delete_option( 'hlm_settings' );
-delete_option( 'hlm_log' );
+delete_option( 'honest_lastmod_settings' );
+delete_option( 'honest_lastmod_log' );
 
 // Remove post meta added by the plugin.
-delete_post_meta_by_key( '_hlm_freeze' );
-delete_post_meta_by_key( '_hlm_last' );
+delete_post_meta_by_key( '_honest_lastmod_freeze' );
+delete_post_meta_by_key( '_honest_lastmod_last' );

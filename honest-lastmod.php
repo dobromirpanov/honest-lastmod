@@ -1,7 +1,6 @@
 <?php
 /**
  * Plugin Name:       Honest Lastmod
- * Plugin URI:        https://dpanov.com/honest-lastmod
  * Description:        Keeps your last-modified date honest. It stops WordPress from bumping a post's modified date (and therefore your sitemap lastmod and schema dateModified) when the actual content did not change. Works with Yoast, Rank Math, AIOSEO, SEOPress and the core WordPress sitemap, because it operates on the post's modified date - the value all of them read.
  * Version:           0.1.0
  * Requires at least: 6.4
@@ -19,9 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // No direct access.
 }
 
-define( 'HLM_VERSION', '0.1.0' );
-define( 'HLM_FILE', __FILE__ );
-define( 'HLM_URL', plugin_dir_url( __FILE__ ) );
+define( 'HONEST_LASTMOD_VERSION', '0.1.0' );
+define( 'HONEST_LASTMOD_FILE', __FILE__ );
+define( 'HONEST_LASTMOD_URL', plugin_dir_url( __FILE__ ) );
 
 /**
  * Main plugin class. Everything lives here to keep the plugin a single,
@@ -67,8 +66,8 @@ final class Honest_Lastmod {
 		add_action( 'save_post', array( $this, 'save_meta_box' ), 10, 2 );
 
 		// One-click actions (work in any editor).
-		add_action( 'admin_post_hlm_force', array( $this, 'handle_force' ) );
-		add_action( 'admin_post_hlm_freeze', array( $this, 'handle_freeze_toggle' ) );
+		add_action( 'admin_post_honest_lastmod_force', array( $this, 'handle_force' ) );
+		add_action( 'admin_post_honest_lastmod_freeze', array( $this, 'handle_freeze_toggle' ) );
 
 		// List table column + row actions.
 		add_filter( 'manage_posts_columns', array( $this, 'add_column' ) );
@@ -86,7 +85,7 @@ final class Honest_Lastmod {
 	 * --------------------------------------------------------------------- */
 
 	public function settings() {
-		$saved = get_option( 'hlm_settings', array() );
+		$saved = get_option( 'honest_lastmod_settings', array() );
 		if ( ! is_array( $saved ) ) {
 			$saved = array();
 		}
@@ -163,7 +162,7 @@ final class Honest_Lastmod {
 		}
 
 		// Frozen posts: always keep the old date.
-		if ( (bool) get_post_meta( $id, '_hlm_freeze', true ) ) {
+		if ( (bool) get_post_meta( $id, '_honest_lastmod_freeze', true ) ) {
 			$data['post_modified']     = $old->post_modified;
 			$data['post_modified_gmt'] = $old->post_modified_gmt;
 			$this->remember( $id, 'held', __( 'Frozen date', 'honest-lastmod' ) );
@@ -272,7 +271,7 @@ final class Honest_Lastmod {
 		list( $action, $reason ) = self::$decisions[ $id ];
 		unset( self::$decisions[ $id ] );
 
-		update_post_meta( $id, '_hlm_last', $action . '|' . current_time( 'mysql' ) );
+		update_post_meta( $id, '_honest_lastmod_last', $action . '|' . current_time( 'mysql' ) );
 		$this->log( $id, $action, $reason );
 	}
 
@@ -281,7 +280,7 @@ final class Honest_Lastmod {
 		if ( empty( $s['logging'] ) ) {
 			return;
 		}
-		$log = get_option( 'hlm_log', array() );
+		$log = get_option( 'honest_lastmod_log', array() );
 		if ( ! is_array( $log ) ) {
 			$log = array();
 		}
@@ -297,7 +296,7 @@ final class Honest_Lastmod {
 		);
 		$limit = isset( $s['log_limit'] ) ? (int) $s['log_limit'] : 50;
 		$log   = array_slice( $log, 0, max( 1, $limit ) );
-		update_option( 'hlm_log', $log, false );
+		update_option( 'honest_lastmod_log', $log, false );
 	}
 
 	/* --------------------------------------------------------------------- *
@@ -307,7 +306,7 @@ final class Honest_Lastmod {
 	/** Force the modified date to "now" for a post, bypassing the content check. */
 	public function handle_force() {
 		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0;
-		check_admin_referer( 'hlm_force_' . $id );
+		check_admin_referer( 'honest_lastmod_force_' . $id );
 		if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'honest-lastmod' ) );
 		}
@@ -327,7 +326,7 @@ final class Honest_Lastmod {
 		);
 		clean_post_cache( $id );
 
-		update_post_meta( $id, '_hlm_last', 'bumped|' . $now );
+		update_post_meta( $id, '_honest_lastmod_last', 'bumped|' . $now );
 		$this->log( $id, 'bumped', __( 'Manually marked as updated', 'honest-lastmod' ) );
 
 		$this->redirect_back( 'forced' );
@@ -336,16 +335,16 @@ final class Honest_Lastmod {
 	/** Toggle the freeze flag for a post. */
 	public function handle_freeze_toggle() {
 		$id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0;
-		check_admin_referer( 'hlm_freeze_' . $id );
+		check_admin_referer( 'honest_lastmod_freeze_' . $id );
 		if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'honest-lastmod' ) );
 		}
 
-		if ( (bool) get_post_meta( $id, '_hlm_freeze', true ) ) {
-			delete_post_meta( $id, '_hlm_freeze' );
+		if ( (bool) get_post_meta( $id, '_honest_lastmod_freeze', true ) ) {
+			delete_post_meta( $id, '_honest_lastmod_freeze' );
 			$this->redirect_back( 'unfrozen' );
 		} else {
-			update_post_meta( $id, '_hlm_freeze', '1' );
+			update_post_meta( $id, '_honest_lastmod_freeze', '1' );
 			$this->redirect_back( 'frozen' );
 		}
 	}
@@ -355,14 +354,14 @@ final class Honest_Lastmod {
 		if ( ! $ref ) {
 			$ref = admin_url();
 		}
-		$ref = add_query_arg( 'hlm_msg', $flag, $ref );
+		$ref = add_query_arg( 'honest_lastmod_msg', $flag, $ref );
 		wp_safe_redirect( $ref );
 		exit;
 	}
 
 	public function admin_notice() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag from our own nonce-verified redirect.
-		if ( empty( $_GET['hlm_msg'] ) ) {
+		if ( empty( $_GET['honest_lastmod_msg'] ) ) {
 			return;
 		}
 		$map = array(
@@ -371,7 +370,7 @@ final class Honest_Lastmod {
 			'unfrozen' => __( 'Date unfrozen.', 'honest-lastmod' ),
 		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag; sanitized on this line.
-		$key = sanitize_key( wp_unslash( $_GET['hlm_msg'] ) );
+		$key = sanitize_key( wp_unslash( $_GET['honest_lastmod_msg'] ) );
 		if ( isset( $map[ $key ] ) ) {
 			printf(
 				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
@@ -387,7 +386,7 @@ final class Honest_Lastmod {
 	public function register_meta_box() {
 		foreach ( $this->managed_post_types() as $type ) {
 			add_meta_box(
-				'hlm_box',
+				'honest_lastmod_box',
 				__( 'Honest Lastmod', 'honest-lastmod' ),
 				array( $this, 'render_meta_box' ),
 				$type,
@@ -398,19 +397,19 @@ final class Honest_Lastmod {
 	}
 
 	public function render_meta_box( $post ) {
-		wp_nonce_field( 'hlm_save', 'hlm_nonce' );
-		$frozen   = (bool) get_post_meta( $post->ID, '_hlm_freeze', true );
+		wp_nonce_field( 'honest_lastmod_save', 'honest_lastmod_nonce' );
+		$frozen   = (bool) get_post_meta( $post->ID, '_honest_lastmod_freeze', true );
 		$modified = get_post_modified_time( 'Y-m-d H:i', false, $post );
 
 		$force_url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=hlm_force&post=' . $post->ID ),
-			'hlm_force_' . $post->ID
+			admin_url( 'admin-post.php?action=honest_lastmod_force&post=' . $post->ID ),
+			'honest_lastmod_force_' . $post->ID
 		);
 
 		echo '<p><strong>' . esc_html__( 'Last content change:', 'honest-lastmod' ) . '</strong><br>';
 		echo esc_html( $modified ) . '</p>';
 
-		echo '<p><label><input type="checkbox" name="hlm_freeze" value="1" ' . checked( $frozen, true, false ) . '> ';
+		echo '<p><label><input type="checkbox" name="honest_lastmod_freeze" value="1" ' . checked( $frozen, true, false ) . '> ';
 		echo esc_html__( 'Freeze this date (never change on save)', 'honest-lastmod' ) . '</label></p>';
 
 		echo '<p><a href="' . esc_url( $force_url ) . '" class="button button-secondary">';
@@ -423,20 +422,20 @@ final class Honest_Lastmod {
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
 			return;
 		}
-		if ( ! isset( $_POST['hlm_nonce'] ) ) {
+		if ( ! isset( $_POST['honest_lastmod_nonce'] ) ) {
 			return;
 		}
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['hlm_nonce'] ) ), 'hlm_save' ) ) {
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['honest_lastmod_nonce'] ) ), 'honest_lastmod_save' ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'edit_post', $id ) ) {
 			return;
 		}
 
-		if ( ! empty( $_POST['hlm_freeze'] ) ) {
-			update_post_meta( $id, '_hlm_freeze', '1' );
+		if ( ! empty( $_POST['honest_lastmod_freeze'] ) ) {
+			update_post_meta( $id, '_honest_lastmod_freeze', '1' );
 		} else {
-			delete_post_meta( $id, '_hlm_freeze' );
+			delete_post_meta( $id, '_honest_lastmod_freeze' );
 		}
 	}
 
@@ -445,31 +444,31 @@ final class Honest_Lastmod {
 	 * --------------------------------------------------------------------- */
 
 	public function add_column( $columns ) {
-		$columns['hlm'] = __( 'Honest Lastmod', 'honest-lastmod' );
+		$columns['honest_lastmod'] = __( 'Honest Lastmod', 'honest-lastmod' );
 		return $columns;
 	}
 
 	public function render_column( $column, $id ) {
-		if ( 'hlm' !== $column ) {
+		if ( 'honest_lastmod' !== $column ) {
 			return;
 		}
 		echo esc_html( get_post_modified_time( 'Y-m-d H:i', false, $id ) );
 
-		$last = get_post_meta( $id, '_hlm_last', true );
+		$last = get_post_meta( $id, '_honest_lastmod_last', true );
 		if ( $last ) {
 			$parts  = explode( '|', $last );
 			$action = $parts[0];
 			echo '<br>' . $this->badge( $action ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- badge() escapes.
 		}
-		if ( (bool) get_post_meta( $id, '_hlm_freeze', true ) ) {
-			echo ' <span class="hlm-badge hlm-frozen">' . esc_html__( 'Frozen', 'honest-lastmod' ) . '</span>';
+		if ( (bool) get_post_meta( $id, '_honest_lastmod_freeze', true ) ) {
+			echo ' <span class="honest-lastmod-badge honest-lastmod-frozen">' . esc_html__( 'Frozen', 'honest-lastmod' ) . '</span>';
 		}
 	}
 
 	private function badge( $action ) {
-		$class = ( 'held' === $action ) ? 'hlm-held' : 'hlm-bumped';
+		$class = ( 'held' === $action ) ? 'honest-lastmod-held' : 'honest-lastmod-bumped';
 		$label = ( 'held' === $action ) ? __( 'Held', 'honest-lastmod' ) : __( 'Bumped', 'honest-lastmod' );
-		return '<span class="hlm-badge ' . esc_attr( $class ) . '">' . esc_html( $label ) . '</span>';
+		return '<span class="honest-lastmod-badge ' . esc_attr( $class ) . '">' . esc_html( $label ) . '</span>';
 	}
 
 	public function row_actions( $actions, $post ) {
@@ -481,17 +480,17 @@ final class Honest_Lastmod {
 		}
 
 		$force_url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=hlm_force&post=' . $post->ID ),
-			'hlm_force_' . $post->ID
+			admin_url( 'admin-post.php?action=honest_lastmod_force&post=' . $post->ID ),
+			'honest_lastmod_force_' . $post->ID
 		);
 		$freeze_url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=hlm_freeze&post=' . $post->ID ),
-			'hlm_freeze_' . $post->ID
+			admin_url( 'admin-post.php?action=honest_lastmod_freeze&post=' . $post->ID ),
+			'honest_lastmod_freeze_' . $post->ID
 		);
-		$frozen = (bool) get_post_meta( $post->ID, '_hlm_freeze', true );
+		$frozen = (bool) get_post_meta( $post->ID, '_honest_lastmod_freeze', true );
 
-		$actions['hlm_force']  = '<a href="' . esc_url( $force_url ) . '">' . esc_html__( 'Update lastmod now', 'honest-lastmod' ) . '</a>';
-		$actions['hlm_freeze'] = '<a href="' . esc_url( $freeze_url ) . '">' . ( $frozen ? esc_html__( 'Unfreeze', 'honest-lastmod' ) : esc_html__( 'Freeze', 'honest-lastmod' ) ) . '</a>';
+		$actions['honest_lastmod_force']  = '<a href="' . esc_url( $force_url ) . '">' . esc_html__( 'Update lastmod now', 'honest-lastmod' ) . '</a>';
+		$actions['honest_lastmod_freeze'] = '<a href="' . esc_url( $freeze_url ) . '">' . ( $frozen ? esc_html__( 'Unfreeze', 'honest-lastmod' ) : esc_html__( 'Freeze', 'honest-lastmod' ) ) . '</a>';
 
 		return $actions;
 	}
@@ -530,15 +529,15 @@ final class Honest_Lastmod {
 
 	public function register_settings() {
 		register_setting(
-			'hlm_settings_group',
-			'hlm_settings',
+			'honest_lastmod_settings_group',
+			'honest_lastmod_settings',
 			array( $this, 'sanitize_settings' )
 		);
 
 		// Clear-log handler.
-		if ( isset( $_POST['hlm_clear_log'] ) && check_admin_referer( 'hlm_clear_log' ) ) {
+		if ( isset( $_POST['honest_lastmod_clear_log'] ) && check_admin_referer( 'honest_lastmod_clear_log' ) ) {
 			if ( current_user_can( 'manage_options' ) ) {
-				delete_option( 'hlm_log' );
+				delete_option( 'honest_lastmod_log' );
 			}
 		}
 	}
@@ -564,18 +563,18 @@ final class Honest_Lastmod {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Honest Lastmod - Settings', 'honest-lastmod' ); ?></h1>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'hlm_settings_group' ); ?>
+				<?php settings_fields( 'honest_lastmod_settings_group' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Enabled', 'honest-lastmod' ); ?></th>
-						<td><label><input type="checkbox" name="hlm_settings[enabled]" value="1" <?php checked( ! empty( $s['enabled'] ) ); ?>> <?php esc_html_e( 'Keep last-modified dates honest', 'honest-lastmod' ); ?></label></td>
+						<td><label><input type="checkbox" name="honest_lastmod_settings[enabled]" value="1" <?php checked( ! empty( $s['enabled'] ) ); ?>> <?php esc_html_e( 'Keep last-modified dates honest', 'honest-lastmod' ); ?></label></td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Post types', 'honest-lastmod' ); ?></th>
 						<td>
 							<?php foreach ( $types as $t ) : ?>
 								<label style="display:inline-block;margin-right:12px;">
-									<input type="checkbox" name="hlm_settings[post_types][]" value="<?php echo esc_attr( $t->name ); ?>" <?php checked( in_array( $t->name, (array) $s['post_types'], true ) ); ?>>
+									<input type="checkbox" name="honest_lastmod_settings[post_types][]" value="<?php echo esc_attr( $t->name ); ?>" <?php checked( in_array( $t->name, (array) $s['post_types'], true ) ); ?>>
 									<?php echo esc_html( $t->labels->singular_name ); ?>
 								</label>
 							<?php endforeach; ?>
@@ -584,17 +583,17 @@ final class Honest_Lastmod {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Typo tolerance', 'honest-lastmod' ); ?></th>
 						<td>
-							<input type="number" min="0" max="20" step="0.5" name="hlm_settings[threshold]" value="<?php echo esc_attr( $s['threshold'] ); ?>"> %
+							<input type="number" min="0" max="20" step="0.5" name="honest_lastmod_settings[threshold]" value="<?php echo esc_attr( $s['threshold'] ); ?>"> %
 							<p class="description"><?php esc_html_e( '0 = only hold the date when the content is identical. A small value (e.g. 2%) also ignores tiny edits like fixing one word.', 'honest-lastmod' ); ?></p>
 						</td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Activity log', 'honest-lastmod' ); ?></th>
 						<td>
-							<label><input type="checkbox" name="hlm_settings[logging]" value="1" <?php checked( ! empty( $s['logging'] ) ); ?>> <?php esc_html_e( 'Record recent decisions', 'honest-lastmod' ); ?></label>
+							<label><input type="checkbox" name="honest_lastmod_settings[logging]" value="1" <?php checked( ! empty( $s['logging'] ) ); ?>> <?php esc_html_e( 'Record recent decisions', 'honest-lastmod' ); ?></label>
 							&nbsp;&nbsp;
 							<?php esc_html_e( 'Keep last', 'honest-lastmod' ); ?>
-							<input type="number" min="10" max="500" name="hlm_settings[log_limit]" value="<?php echo esc_attr( $s['log_limit'] ); ?>" style="width:80px;">
+							<input type="number" min="10" max="500" name="honest_lastmod_settings[log_limit]" value="<?php echo esc_attr( $s['log_limit'] ); ?>" style="width:80px;">
 							<?php esc_html_e( 'entries', 'honest-lastmod' ); ?>
 						</td>
 					</tr>
@@ -610,7 +609,7 @@ final class Honest_Lastmod {
 			return;
 		}
 		$s   = $this->settings();
-		$log = get_option( 'hlm_log', array() );
+		$log = get_option( 'honest_lastmod_log', array() );
 		if ( ! is_array( $log ) ) {
 			$log = array();
 		}
@@ -658,16 +657,16 @@ final class Honest_Lastmod {
 			</table>
 
 			<form method="post" style="margin-top:16px;">
-				<?php wp_nonce_field( 'hlm_clear_log' ); ?>
-				<button type="submit" name="hlm_clear_log" value="1" class="button"><?php esc_html_e( 'Clear log', 'honest-lastmod' ); ?></button>
+				<?php wp_nonce_field( 'honest_lastmod_clear_log' ); ?>
+				<button type="submit" name="honest_lastmod_clear_log" value="1" class="button"><?php esc_html_e( 'Clear log', 'honest-lastmod' ); ?></button>
 			</form>
 		</div>
 		<?php
 	}
 
 	public function enqueue_assets( $hook ) {
-		wp_register_style( 'hlm-admin', HLM_URL . 'assets/admin.css', array(), HLM_VERSION );
-		wp_enqueue_style( 'hlm-admin' );
+		wp_register_style( 'honest-lastmod-admin', HONEST_LASTMOD_URL . 'assets/admin.css', array(), HONEST_LASTMOD_VERSION );
+		wp_enqueue_style( 'honest-lastmod-admin' );
 	}
 }
 
