@@ -2,7 +2,7 @@
 Contributors: dpanov
 Tags: sitemap, lastmod, seo, crawl, freshness
 Requires at least: 6.4
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
